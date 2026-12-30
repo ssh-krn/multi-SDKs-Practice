@@ -7,11 +7,14 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
     "@google/genai": "^3.9.0",
-    "@types/node": "^26.6.12",
+    "dotenv": "^18.0.10",
     "groq-sdk": "^1.6.0",
     "typescript": "^7.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
   }
 }
