@@ -6,6 +6,8 @@ dotenv.config({
   path: "../.env"
 });
 
+const models = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"];
+
 const SYSTEM_PROMPT = `
 
 You are an autonomous coding agent working inside the current project directory.
@@ -28,6 +30,25 @@ You must prioritize completing the user's request over further exploration.
 
 `
 
+const tools = [
+  {
+    type: "function" as const,
+    function: {
+      name: "read_file",
+      description: "Read a file from the project",
+      parameters: {
+        type: "object",
+        properties: {
+          path: {
+            type: "string",
+          },
+        },
+        required: ["path"],
+      },
+    },
+  },
+];
+
 const { values } = parseArgs({
   options: {
     prompt: { type: "string", short: "p" },
@@ -42,11 +63,15 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 const messages: Groq.Chat.ChatCompletionMessageParam[] = [
   {
     role: "system",
-    content: "You are a helpful AI coding assistant.",
+    content: SYSTEM_PROMPT,
   },
 ];
 
 async function chat() {
+
+  console.log("Currently available models -\n")
+  console.log(models)
+
   if (!values.prompt) {
     console.error("No prompt");
     process.exit(1);
