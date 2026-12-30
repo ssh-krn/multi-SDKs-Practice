@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import Groq from "groq-sdk";
 import { parseArgs } from "node:util";
+import { tools } from "./tools/index.ts";
 
 dotenv.config({
   path: "../.env"
@@ -30,24 +31,14 @@ You must prioritize completing the user's request over further exploration.
 
 `
 
-const tools = [
-  {
-    type: "function" as const,
-    function: {
-      name: "read_file",
-      description: "Read a file from the project",
-      parameters: {
-        type: "object",
-        properties: {
-          path: {
-            type: "string",
-          },
-        },
-        required: ["path"],
-      },
-    },
+const groqTools = tools?.map((tool) => ({
+  type: "function" as const,
+  function: {
+    name: tool.name,
+    description: tool.description,
+    parameters: tool.parameters,
   },
-];
+}));
 
 const { values } = parseArgs({
   options: {
@@ -91,6 +82,12 @@ async function chat() {
       const response = await groq.chat.completions.create({
         model: "openai/gpt-oss-20b",
         messages,
+        ...(groqTools?.length
+        ? {
+            tools: groqTools,
+            tool_choice: "auto" as const,
+          }
+        : {}),
       });
 
       const answer = response.choices[0]?.message;
