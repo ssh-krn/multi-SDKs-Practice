@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import Groq from "groq-sdk";
+import { parseArgs } from "node:util";
 
 dotenv.config({
   path: "../.env"
@@ -27,23 +28,58 @@ You must prioritize completing the user's request over further exploration.
 
 `
 
+const { values } = parseArgs({
+  options: {
+    prompt: { type: "string", short: "p" },
+    provider: { type: "string", default: "groq" },
+    model: { type: "string", short: "m" },
+  },
+});
+
+
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-export async function main() {
-  const chatCompletion = await getGroqChatCompletion();
-  console.log(chatCompletion.choices[0]?.message?.content || "");
+const messages: Groq.Chat.ChatCompletionMessageParam[] = [
+  {
+    role: "system",
+    content: "You are a helpful AI coding assistant.",
+  },
+];
+
+async function chat() {
+  if (!values.prompt) {
+    console.error("No prompt");
+    process.exit(1);
+  }
+
+  while (true) {
+    const input = values.prompt
+
+    if (input.toLowerCase() === "exit") break;
+
+    messages.push({
+      role: "user",
+      content: input,
+    });
+
+    try {
+      const response = await groq.chat.completions.create({
+        model: "openai/gpt-oss-20b",
+        messages,
+      });
+
+      const answer = response.choices[0]?.message;
+
+      if (!answer) continue;
+
+      console.log("\nAgent:", answer.content);
+
+      messages.push(answer);
+    } catch (error) {
+      console.error("Error:", error);
+    }
+  }
+
 }
 
-export async function getGroqChatCompletion() {
-  return groq.chat.completions.create({
-    messages: [
-      {
-        role: "user",
-        content: "Explain the importance of fast language models",
-      },
-    ],
-    model: "openai/gpt-oss-20b",
-  });
-}
-
-main();
+chat();
